@@ -1,0 +1,10 @@
+{
+  "common": { "appName": "KI-Kundenarbeitsbereich", "login": "Anmelden", "logout": "Abmelden" },
+  "header": { "personalInfo": "Profil", "changePassword": "Passwort ändern", "notifications": "Benachrichtigungen", "superAdmin": "Super Admin", "admin": "Admin", "agent": "Agent", "viewer": "Besucher" },
+  "sidebar": { "workspace": "Arbeitsbereich", "sessions": "Sitzungen", "tickets": "Tickets", "dashboard": "Dashboard", "realtimeDashboard": "Echtzeit", "reports": "Berichte", "settings": "Einstellungen", "aiConfig": "KI-Konfig", "channelConfig": "Kanäle", "complianceSettings": "Konformität", "sentimentAlerts": "Warnungen", "marketingStrategy": "Marketing", "openApi": "Offene API" },
+  "workspace": { "title": "Sitzungen", "allStatus": "Alle Status", "active": "Aktiv", "closed": "Geschlossen", "transferred": "Übertragen", "pending": "Ausstehend", "noSessions": "Keine Sitzungen" },
+  "dashboard": { "title": "Dashboard", "subtitle": "Echtzeit-Überwachung", "today": "Heute", "thisWeek": "Diese Woche", "thisMonth": "Dieser Monat", "custom": "Benutzerdefiniert" },
+  "reports": { "title": "Berichte", "subtitle": "Berichte anzeigen und exportieren", "exportPdf": "PDF exportieren", "exportExcel": "Excel exportieren" },
+  "login": { "title": "KI-Kundenarbeitsbereich", "subtitle": "Anmelden zum Fortfahren", "email": "E-Mail-Adresse", "password": "Passwort", "loginBtn": "Anmelden" },
+  "settings": { "title": "Einstellungen", "save": "Speichern", "enabled": "Aktiviert", "disabled": "Deaktiviert" }
+}

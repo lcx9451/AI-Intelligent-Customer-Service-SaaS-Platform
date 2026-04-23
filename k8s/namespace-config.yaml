@@ -1,0 +1,82 @@
+# Kubernetes Namespace
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ai-customer-service
+  labels:
+    name: ai-customer-service
+---
+# Service Account for Backend
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ai-cs-backend
+  namespace: ai-customer-service
+---
+# Secrets
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ai-cs-secrets
+  namespace: ai-customer-service
+type: Opaque
+data:
+  # These are base64 encoded placeholders - replace with actual values
+  database-url: cG9zdGdyZXNxbCthc3luY3BnOi8vcG9zdGdyZXM6cG9zdGdyZXNAcG9zdGdyZXM6NTQzMi9haV9jdXN0b21lcl9zZXJ2aWNl
+  jwt-secret: eW91ci0zMl9ieXRlc19sb25nX3NlY3JldF9rZXlf
+  openai-api-key: c2stdGVzdC1wbGFjZWhvbGRlci1rZXk=
+---
+# ConfigMap
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ai-cs-config
+  namespace: ai-customer-service
+data:
+  APP_NAME: "AI Customer Service"
+  APP_VERSION: "1.0.0"
+  LOG_LEVEL: "INFO"
+  CORS_ENABLED: "true"
+  ALLOWED_ORIGINS: "https://app.ai-customer-service.com"
+---
+# Ingress
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ai-cs-ingress
+  namespace: ai-customer-service
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: "50m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "300"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - api.ai-customer-service.com
+        - app.ai-customer-service.com
+      secretName: ai-cs-tls
+  rules:
+    - host: api.ai-customer-service.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: ai-cs-backend
+                port:
+                  number: 8000
+    - host: app.ai-customer-service.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: ai-cs-frontend
+                port:
+                  number: 80

@@ -1,0 +1,1387 @@
+openapi: 3.0.3
+info:
+  title: AI智能客服SaaS API
+  description: |
+    中型出海企业多语种AI智能客服SaaS平台RESTful API文档。
+    
+    ## 认证方式
+    所有API请求需要在Header中携带JWT Token：
+    ```
+    Authorization: Bearer {token}
+    ```
+    
+    ## 基础URL
+    - 生产环境：`https://api.aics.example.com/v1`
+    - 沙盒环境：`https://sandbox-api.aics.example.com/v1`
+    
+    ## 速率限制
+    - 标准版：500次/分钟
+    - 专业版：2000次/分钟
+    - 企业版：10000次/分钟
+  version: 1.0.0
+  contact:
+    name: API支持团队
+    email: api-support@aics.example.com
+    url: https://docs.aics.example.com
+  license:
+    name: 商业许可
+    url: https://aics.example.com/license
+
+servers:
+  - url: https://api.aics.example.com/v1
+    description: 生产环境
+  - url: https://sandbox-api.aics.example.com/v1
+    description: 沙盒环境
+
+tags:
+  - name: 会话管理
+    description: 客户会话的创建、查询、消息发送和模式切换
+  - name: 工单管理
+    description: 工单的CRUD、自动分类、分配和SLA监控
+  - name: 客户画像
+    description: 客户标签、画像查询和行为轨迹
+  - name: 知识库
+    description: 知识文档的导入、检索和管理
+  - name: 翻译服务
+    description: 多语言翻译和语言识别
+  - name: 情绪分析
+    description: 客户情绪检测和历史趋势
+  - name: 数据分析
+    description: 业务指标、ROI报告和实时监控数据
+  - name: 合规管理
+    description: GDPR/CCPA合规操作和审计日志
+
+paths:
+  /sessions:
+    post:
+      tags:
+        - 会话管理
+      summary: 创建新会话
+      description: 创建一个新的客户服务会话，支持多渠道接入
+      operationId: createSession
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSessionRequest'
+            examples:
+              web_chat:
+                summary: 官网Web聊天
+                value:
+                  channel: web
+                  customer_email: customer@example.com
+                  customer_name: John Doe
+                  language: en
+                  metadata:
+                    page_url: https://example.com/products
+                    user_agent: Mozilla/5.0
+              whatsapp:
+                summary: WhatsApp消息
+                value:
+                  channel: whatsapp
+                  customer_phone: "+1234567890"
+                  language: de
+      responses:
+        '201':
+          description: 会话创建成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+              examples:
+                success:
+                  value:
+                    id: sess_abc123xyz
+                    channel: web
+                    status: active
+                    mode: ai_auto
+                    customer:
+                      id: cust_def456
+                      email: customer@example.com
+                      name: John Doe
+                    created_at: "2026-04-19T10:30:00Z"
+                    updated_at: "2026-04-19T10:30:00Z"
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    get:
+      tags:
+        - 会话管理
+      summary: 查询会话列表
+      description: 分页查询会话列表，支持按状态、渠道、时间范围过滤
+      operationId: listSessions
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, closed, waiting]
+          description: 按会话状态过滤
+        - name: channel
+          in: query
+          schema:
+            type: string
+            enum: [web, whatsapp, facebook, email, app]
+          description: 按渠道过滤
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+          description: 页码
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            default: 20
+            maximum: 100
+          description: 每页数量
+      responses:
+        '200':
+          description: 会话列表
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Session'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+
+  /sessions/{session_id}/messages:
+    post:
+      tags:
+        - 会话管理
+      summary: 发送消息
+      description: 向指定会话发送消息（客服回复或系统消息）
+      operationId: sendMessage
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 会话ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendMessageRequest'
+            examples:
+              text_message:
+                summary: 文本消息
+                value:
+                  content: "您好，请问有什么可以帮您？"
+                  type: text
+                  language: en
+              ai_suggestion:
+                summary: AI建议回复
+                value:
+                  content: "您的订单已发货，物流单号为SF1234567890"
+                  type: ai_suggestion
+                  confidence: 0.92
+                  sources: ["FAQ#123", "订单系统"]
+      responses:
+        '201':
+          description: 消息发送成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    get:
+      tags:
+        - 会话管理
+      summary: 获取会话消息历史
+      description: 获取指定会话的消息历史记录
+      operationId: getSessionMessages
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 会话ID
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+            maximum: 100
+          description: 返回消息数量
+      responses:
+        '200':
+          description: 消息历史
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Message'
+
+  /sessions/{session_id}/handoff:
+    post:
+      tags:
+        - 会话管理
+      summary: 转接人工客服
+      description: 将AI会话转接至人工客服，完整传递上下文
+      operationId: handoffToAgent
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 会话ID
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  enum: [low_confidence, sentiment_escalation, sensitive_topic, manual_request]
+                  description: 转接原因
+                target_agent_id:
+                  type: string
+                  description: 指定客服ID（可选，不指定则自动分配）
+      responses:
+        '200':
+          description: 转接成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  session_id:
+                    type: string
+                  mode:
+                    type: string
+                    enum: [human]
+                  assigned_agent:
+                    $ref: '#/components/schemas/Agent'
+                  context_summary:
+                    type: string
+                    description: 对话摘要
+
+  /tickets:
+    get:
+      tags:
+        - 工单管理
+      summary: 查询工单列表
+      description: 分页查询工单列表，支持按分类、优先级、状态过滤
+      operationId: listTickets
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+            enum: [logistics, product_quality, return_exchange, technical_support, account_issue, complaint, other]
+          description: 工单分类
+        - name: priority
+          in: query
+          schema:
+            type: string
+            enum: [P0, P1, P2, P3]
+          description: 优先级
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [open, in_progress, resolved, closed]
+          description: 工单状态
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            default: 20
+            maximum: 100
+      responses:
+        '200':
+          description: 工单列表
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Ticket'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+
+    post:
+      tags:
+        - 工单管理
+      summary: 创建工单
+      description: 创建一个新的客服工单
+      operationId: createTicket
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTicketRequest'
+            examples:
+              manual_ticket:
+                summary: 手动创建工单
+                value:
+                  title: "物流延迟问题"
+                  description: "客户订单#12345已超时7天未收到货"
+                  category: logistics
+                  priority: P1
+                  customer_id: cust_def456
+                  session_id: sess_abc123xyz
+      responses:
+        '201':
+          description: 工单创建成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ticket'
+
+  /tickets/{ticket_id}:
+    get:
+      tags:
+        - 工单管理
+      summary: 获取工单详情
+      operationId: getTicket
+      parameters:
+        - name: ticket_id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 工单ID
+      responses:
+        '200':
+          description: 工单详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ticket'
+
+    patch:
+      tags:
+        - 工单管理
+      summary: 更新工单
+      operationId: updateTicket
+      parameters:
+        - name: ticket_id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 工单ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTicketRequest'
+      responses:
+        '200':
+          description: 工单更新成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ticket'
+
+  /tickets/{ticket_id}/assign:
+    post:
+      tags:
+        - 工单管理
+      summary: 分配工单
+      description: 将工单分配给指定客服或客服组
+      operationId: assignTicket
+      parameters:
+        - name: ticket_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - assignee_type
+                - assignee_id
+              properties:
+                assignee_type:
+                  type: string
+                  enum: [agent, group]
+                assignee_id:
+                  type: string
+                notes:
+                  type: string
+      responses:
+        '200':
+          description: 分配成功
+
+  /customers/{customer_id}/profile:
+    get:
+      tags:
+        - 客户画像
+      summary: 获取客户画像
+      description: 获取指定客户的完整画像，包括标签、行为轨迹和价值分层
+      operationId: getCustomerProfile
+      parameters:
+        - name: customer_id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 客户ID
+      responses:
+        '200':
+          description: 客户画像
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerProfile'
+
+  /customers/{customer_id}/tags:
+    post:
+      tags:
+        - 客户画像
+      summary: 添加客户标签
+      operationId: addCustomerTag
+      parameters:
+        - name: customer_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddTagRequest'
+      responses:
+        '201':
+          description: 标签添加成功
+
+  /knowledge/search:
+    post:
+      tags:
+        - 知识库
+      summary: 检索知识库
+      description: 基于向量相似度检索知识库中的相关文档
+      operationId: searchKnowledge
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - query
+              properties:
+                query:
+                  type: string
+                  description: 检索 query
+                  example: "如何追踪订单物流？"
+                language:
+                  type: string
+                  description: 检索语言
+                  default: en
+                top_k:
+                  type: integer
+                  default: 5
+                  maximum: 20
+                  description: 返回结果数量
+                min_score:
+                  type: number
+                  default: 0.7
+                  description: 最低相似度阈值
+      responses:
+        '200':
+          description: 检索结果
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/KnowledgeResult'
+                  query_time_ms:
+                    type: integer
+
+  /knowledge/import:
+    post:
+      tags:
+        - 知识库
+      summary: 导入知识文档
+      description: 批量导入知识文档（支持CSV/JSON/Markdown格式）
+      operationId: importKnowledge
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: 知识文档文件
+                format:
+                  type: string
+                  enum: [csv, json, markdown, pdf]
+                language:
+                  type: string
+                  default: en
+                category:
+                  type: string
+                  description: 知识分类
+      responses:
+        '200':
+          description: 导入成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  imported_count:
+                    type: integer
+                  failed_count:
+                    type: integer
+                  errors:
+                    type: array
+                    items:
+                      type: object
+
+  /translate:
+    post:
+      tags:
+        - 翻译服务
+      summary: 翻译文本
+      description: 将文本从一种语言翻译到另一种语言
+      operationId: translateText
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - text
+                - target_language
+              properties:
+                text:
+                  type: string
+                  maxLength: 10000
+                  description: 待翻译文本
+                  example: "Where can I track my order?"
+                source_language:
+                  type: string
+                  description: 源语言（不指定则自动检测）
+                  example: en
+                target_language:
+                  type: string
+                  description: 目标语言
+                  example: de
+                preserve_tone:
+                  type: boolean
+                  default: true
+                  description: 是否保留语气和情感
+      responses:
+        '200':
+          description: 翻译结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TranslationResult'
+
+  /detect-language:
+    post:
+      tags:
+        - 翻译服务
+      summary: 检测语言
+      operationId: detectLanguage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - text
+              properties:
+                text:
+                  type: string
+                  maxLength: 5000
+                  example: "Wo kann ich meine Bestellung verfolgen?"
+      responses:
+        '200':
+          description: 语言检测结果
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  language:
+                    type: string
+                    example: de
+                  language_name:
+                    type: string
+                    example: German
+                  confidence:
+                    type: number
+                    example: 0.98
+
+  /sentiment/analyze:
+    post:
+      tags:
+        - 情绪分析
+      summary: 分析情绪
+      description: 分析客户消息的情绪状态
+      operationId: analyzeSentiment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - text
+              properties:
+                text:
+                  type: string
+                  maxLength: 5000
+                  example: "Das funktioniert nicht! Ich bin sehr enttäuscht von Ihrem Service!"
+                language:
+                  type: string
+                  description: 文本语言（不指定则自动检测）
+      responses:
+        '200':
+          description: 情绪分析结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SentimentResult'
+
+  /sentiment/trend/{customer_id}:
+    get:
+      tags:
+        - 情绪分析
+      summary: 获取客户情绪趋势
+      operationId: getSentimentTrend
+      parameters:
+        - name: customer_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: days
+          in: query
+          schema:
+            type: integer
+            default: 30
+            maximum: 90
+      responses:
+        '200':
+          description: 情绪趋势数据
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  customer_id:
+                    type: string
+                  trend:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        date:
+                          type: string
+                          format: date
+                        sentiment_score:
+                          type: number
+                        session_count:
+                          type: integer
+
+  /analytics/dashboard:
+    get:
+      tags:
+        - 数据分析
+      summary: 获取数据看板指标
+      description: 获取实时业务指标，用于数据大屏展示
+      operationId: getDashboardMetrics
+      parameters:
+        - name: time_range
+          in: query
+          schema:
+            type: string
+            enum: [today, 7d, 30d, custom]
+          required: true
+        - name: start_date
+          in: query
+          schema:
+            type: string
+            format: date
+          description: 自定义起始日期（time_range=custom时需要）
+        - name: end_date
+          in: query
+          schema:
+            type: string
+            format: date
+          description: 自定义结束日期（time_range=custom时需要）
+      responses:
+        '200':
+          description: 数据看板指标
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardMetrics'
+
+  /analytics/roi-report:
+    get:
+      tags:
+        - 数据分析
+      summary: 获取ROI效果报告
+      description: 获取客户AI客服的ROI分析报告
+      operationId: getRoiReport
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [monthly, quarterly]
+          default: monthly
+        - name: month
+          in: query
+          schema:
+            type: string
+            format: date
+          description: 报告月份
+      responses:
+        '200':
+          description: ROI报告
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoiReport'
+
+  /compliance/delete-customer:
+    post:
+      tags:
+        - 合规管理
+      summary: 删除客户数据（GDPR删除权）
+      description: |
+        根据GDPR第17条（被遗忘权），删除指定客户的所有个人数据。
+        该操作不可逆，删除范围包括：
+        - 对话历史
+        - 客户画像标签
+        - 工单记录
+        - 行为轨迹
+      operationId: deleteCustomerData
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - customer_id
+                - reason
+              properties:
+                customer_id:
+                  type: string
+                reason:
+                  type: string
+                  enum: [customer_request, retention_expired, compliance_order]
+      responses:
+        '200':
+          description: 删除请求已受理
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  request_id:
+                    type: string
+                  status:
+                    type: string
+                    enum: [processing]
+                  estimated_completion:
+                    type: string
+                    format: date-time
+                    description: 预计完成时间（24小时内）
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /compliance/audit-log:
+    get:
+      tags:
+        - 合规管理
+      summary: 查询审计日志
+      description: 查询操作审计日志，用于合规审查
+      operationId: getAuditLog
+      parameters:
+        - name: start_date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+        - name: end_date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+        - name: action_type
+          in: query
+          schema:
+            type: string
+            enum: [data_access, data_delete, data_export, config_change, login]
+        - name: user_id
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+      responses:
+        '200':
+          description: 审计日志列表
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AuditLogEntry'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT认证Token
+
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: API Key认证（开放API使用）
+
+  schemas:
+    CreateSessionRequest:
+      type: object
+      required:
+        - channel
+      properties:
+        channel:
+          type: string
+          enum: [web, whatsapp, facebook, email, app, phone, wechat]
+          description: 接入渠道
+        customer_email:
+          type: string
+          format: email
+        customer_phone:
+          type: string
+        customer_name:
+          type: string
+        language:
+          type: string
+          description: 客户使用语言（ISO 639-1）
+          default: en
+        metadata:
+          type: object
+          description: 附加元数据
+          additionalProperties: true
+
+    Session:
+      type: object
+      properties:
+        id:
+          type: string
+          example: sess_abc123xyz
+        channel:
+          type: string
+          enum: [web, whatsapp, facebook, email, app, phone, wechat]
+        status:
+          type: string
+          enum: [active, closed, waiting]
+        mode:
+          type: string
+          enum: [ai_auto, ai_assist, human]
+          description: 当前处理模式
+        customer:
+          $ref: '#/components/schemas/Customer'
+        agent:
+          $ref: '#/components/schemas/Agent'
+        intent:
+          type: string
+          description: 当前意图
+        sentiment:
+          type: string
+          enum: [satisfied, neutral, dissatisfied, angry]
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    Customer:
+      type: object
+      properties:
+        id:
+          type: string
+          example: cust_def456
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+        phone:
+          type: string
+        language:
+          type: string
+        cultural_region:
+          type: string
+          enum: [north_america, europe, middle_east, japan_korea, southeast_asia]
+
+    Agent:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        group:
+          type: string
+        language_skills:
+          type: array
+          items:
+            type: string
+
+    SendMessageRequest:
+      type: object
+      required:
+        - content
+      properties:
+        content:
+          type: string
+          maxLength: 10000
+        type:
+          type: string
+          enum: [text, image, ai_suggestion, system]
+          default: text
+        language:
+          type: string
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+        sources:
+          type: array
+          items:
+            type: string
+
+    Message:
+      type: object
+      properties:
+        id:
+          type: string
+        session_id:
+          type: string
+        sender_type:
+          type: string
+          enum: [customer, ai, human, system]
+        content:
+          type: string
+        type:
+          type: string
+          enum: [text, image, ai_suggestion, system]
+        language:
+          type: string
+        confidence:
+          type: number
+        metadata:
+          type: object
+        created_at:
+          type: string
+          format: date-time
+
+    Ticket:
+      type: object
+      properties:
+        id:
+          type: string
+          example: TK-20260419-001
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+          enum: [logistics, product_quality, return_exchange, technical_support, account_issue, complaint, other]
+        priority:
+          type: string
+          enum: [P0, P1, P2, P3]
+        status:
+          type: string
+          enum: [open, in_progress, resolved, closed]
+        customer:
+          $ref: '#/components/schemas/Customer'
+        assignee:
+          $ref: '#/components/schemas/Agent'
+        ai_classification:
+          type: object
+          properties:
+            category:
+              type: string
+            confidence:
+              type: number
+            reasoning:
+              type: string
+        sla:
+          type: object
+          properties:
+            deadline:
+              type: string
+              format: date-time
+            remaining_minutes:
+              type: integer
+            status:
+              type: string
+              enum: [on_track, at_risk, breached]
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    CreateTicketRequest:
+      type: object
+      required:
+        - title
+        - description
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 5000
+        category:
+          type: string
+        priority:
+          type: string
+          enum: [P0, P1, P2, P3]
+        customer_id:
+          type: string
+        session_id:
+          type: string
+
+    UpdateTicketRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [open, in_progress, resolved, closed]
+        priority:
+          type: string
+          enum: [P0, P1, P2, P3]
+        notes:
+          type: string
+
+    CustomerProfile:
+      type: object
+      properties:
+        customer_id:
+          type: string
+        tags:
+          type: array
+          items:
+            type: object
+            properties:
+              dimension:
+                type: string
+                enum: [language_preference, region, purchase_intent, issue_type, sentiment_tendency, product_interest, price_sensitivity, communication_preference, satisfaction_score, vip_potential]
+              value:
+                type: string
+              confidence:
+                type: number
+              updated_at:
+                type: string
+                format: date-time
+        summary:
+          type: string
+        rfm_tier:
+          type: string
+          enum: [high, medium, low]
+        behavior_timeline:
+          type: array
+          items:
+            type: object
+        total_sessions:
+          type: integer
+        total_tickets:
+          type: integer
+        avg_satisfaction:
+          type: number
+
+    AddTagRequest:
+      type: object
+      required:
+        - dimension
+        - value
+      properties:
+        dimension:
+          type: string
+        value:
+          type: string
+        confidence:
+          type: number
+          default: 1.0
+
+    KnowledgeResult:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        content:
+          type: string
+        score:
+          type: number
+          description: 相似度分数
+        category:
+          type: string
+        language:
+          type: string
+        source:
+          type: string
+
+    TranslationResult:
+      type: object
+      properties:
+        original_text:
+          type: string
+        translated_text:
+          type: string
+        source_language:
+          type: string
+        target_language:
+          type: string
+        confidence:
+          type: number
+        processing_time_ms:
+          type: integer
+
+    SentimentResult:
+      type: object
+      properties:
+        sentiment:
+          type: string
+          enum: [satisfied, neutral, dissatisfied, angry]
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+        score:
+          type: number
+          minimum: -1
+          maximum: 1
+          description: "-1=极负面, 0=中性, 1=极正面"
+        processing_time_ms:
+          type: integer
+
+    DashboardMetrics:
+      type: object
+      properties:
+        period:
+          type: string
+        ai_independent_resolution_rate:
+          type: number
+          description: AI独立解决率
+          example: 0.82
+        total_sessions:
+          type: integer
+        total_tickets:
+          type: integer
+        avg_response_time_ms:
+          type: integer
+        customer_satisfaction:
+          type: number
+          description: 客户满意度（1-5）
+        cost_savings:
+          type: number
+          description: 成本节省（万元）
+        intent_accuracy:
+          type: number
+        language_distribution:
+          type: object
+          additionalProperties:
+            type: number
+          description: 各语言会话占比
+        channel_distribution:
+          type: object
+          additionalProperties:
+            type: number
+          description: 各渠道会话占比
+
+    RoiReport:
+      type: object
+      properties:
+        period:
+          type: string
+        ai_independent_resolution_rate:
+          type: number
+        human_handoff_rate:
+          type: number
+        cost_before:
+          type: number
+          description: 使用产品前月度客服成本
+        cost_after:
+          type: number
+          description: 使用产品后月度客服成本
+        savings:
+          type: number
+          description: 月度成本节省
+        roi_percentage:
+          type: number
+          description: ROI百分比
+        satisfaction_improvement:
+          type: object
+          properties:
+            before:
+              type: number
+            after:
+              type: number
+        response_time_improvement:
+          type: object
+          properties:
+            before_minutes:
+              type: number
+            after_seconds:
+              type: number
+
+    AuditLogEntry:
+      type: object
+      properties:
+        id:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        user_id:
+          type: string
+        action_type:
+          type: string
+          enum: [data_access, data_delete, data_export, config_change, login]
+        resource_type:
+          type: string
+        resource_id:
+          type: string
+        details:
+          type: string
+        ip_address:
+          type: string
+        status:
+          type: string
+          enum: [success, failure, blocked]
+
+    Pagination:
+      type: object
+      properties:
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total:
+          type: integer
+        total_pages:
+          type: integer
+
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
+
+  responses:
+    BadRequest:
+      description: 请求参数错误
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: INVALID_PARAMETER
+            message: "参数 validation 失败"
+            details:
+              field: "language"
+              reason: "不支持的语言代码"
+
+    Unauthorized:
+      description: 认证失败
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: UNAUTHORIZED
+            message: "无效或过期的认证Token"
+
+    NotFound:
+      description: 资源不存在
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: NOT_FOUND
+            message: "会话不存在"
+
+  security:
+    - BearerAuth: []
+    - ApiKeyAuth: []

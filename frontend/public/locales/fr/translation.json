@@ -1,0 +1,10 @@
+{
+  "common": { "appName": "Espace de travail IA", "login": "Connexion", "logout": "Déconnexion" },
+  "header": { "personalInfo": "Profil", "changePassword": "Changer le mot de passe", "notifications": "Notifications", "superAdmin": "Super Admin", "admin": "Admin", "agent": "Agent", "viewer": "Visiteur" },
+  "sidebar": { "workspace": "Espace de travail", "sessions": "Sessions", "tickets": "Tickets", "dashboard": "Tableau de bord", "realtimeDashboard": "Temps réel", "reports": "Rapports", "settings": "Paramètres", "aiConfig": "Config IA", "channelConfig": "Canaux", "complianceSettings": "Conformité", "sentimentAlerts": "Alertes", "marketingStrategy": "Marketing", "openApi": "API Ouverte" },
+  "workspace": { "title": "Sessions", "allStatus": "Tous les statuts", "active": "Actif", "closed": "Fermé", "transferred": "Transféré", "pending": "En attente", "noSessions": "Aucune session" },
+  "dashboard": { "title": "Tableau de bord", "subtitle": "Surveillance en temps réel", "today": "Aujourd'hui", "thisWeek": "Cette semaine", "thisMonth": "Ce mois", "custom": "Personnalisé" },
+  "reports": { "title": "Rapports", "subtitle": "Voir et exporter les rapports", "exportPdf": "Exporter PDF", "exportExcel": "Exporter Excel" },
+  "login": { "title": "Espace de travail IA", "subtitle": "Connectez-vous pour continuer", "email": "Adresse e-mail", "password": "Mot de passe", "loginBtn": "Connexion" },
+  "settings": { "title": "Paramètres", "save": "Enregistrer", "enabled": "Activé", "disabled": "Désactivé" }
+}

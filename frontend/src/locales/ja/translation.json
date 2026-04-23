@@ -1,0 +1,10 @@
+{
+  "common": { "appName": "AI カスタマーサービス", "login": "ログイン", "logout": "ログアウト" },
+  "header": { "personalInfo": "プロフィール", "changePassword": "パスワード変更", "notifications": "通知", "superAdmin": "スーパー管理者", "admin": "管理者", "agent": "エージェント", "viewer": "閲覧者" },
+  "sidebar": { "workspace": "ワークスペース", "sessions": "セッション", "tickets": "チケット", "dashboard": "ダッシュボード", "realtimeDashboard": "リアルタイム", "reports": "レポート", "settings": "設定", "aiConfig": "AI設定", "channelConfig": "チャネル", "complianceSettings": "コンプライアンス", "sentimentAlerts": "アラート", "marketingStrategy": "マーケティング", "openApi": "オープンAPI" },
+  "workspace": { "title": "セッション", "allStatus": "すべての状態", "active": "進行中", "closed": "終了", "transferred": "転送済み", "pending": "保留中", "noSessions": "セッションなし" },
+  "dashboard": { "title": "ダッシュボード", "subtitle": "リアルタイム監視", "today": "今日", "thisWeek": "今週", "thisMonth": "今月", "custom": "カスタム" },
+  "reports": { "title": "レポート", "subtitle": "レポートの表示とエクスポート", "exportPdf": "PDF エクスポート", "exportExcel": "Excel エクスポート" },
+  "login": { "title": "AI カスタマーサービス", "subtitle": "ログインして続行", "email": "メールアドレス", "password": "パスワード", "loginBtn": "ログイン" },
+  "settings": { "title": "設定", "save": "保存", "enabled": "有効", "disabled": "無効" }
+}
